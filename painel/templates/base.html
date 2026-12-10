@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de Notificações MOM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">M</span><div><strong>Mensageria MOM</strong><small>DEMONSTRAÇÃO COM RABBITMQ</small></div></div>
+    <span class="status"><i></i> Sistema online</span>
+  </header>
+  <main class="container">
+    <section class="intro">
+      <span class="eyebrow">SISTEMA DISTRIBUÍDO</span>
+      <h1>Central de mensagens</h1>
+      <p>Envie mensagens e acompanhe o processamento realizado pelo consumidor.</p>
+    </section>
+    <nav class="tabs">
+      <a href="/enviar" class="{{ 'active' if active == 'enviar' else '' }}">↗ Enviar mensagem</a>
+      <a href="/recebidas" class="{{ 'active' if active == 'recebidas' else '' }}">▤ Mensagens recebidas</a>
+    </nav>
+    {% block content %}{% endblock %}
+    <footer>Produtor <b>→</b> RabbitMQ (Broker) <b>→</b> Consumidor</footer>
+  </main>
+</body>
+</html>

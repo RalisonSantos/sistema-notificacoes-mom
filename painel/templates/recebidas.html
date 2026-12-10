@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set active = "recebidas" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading"><div><span class="eyebrow">CONSUMIDOR</span><h2>Mensagens recebidas</h2></div><span class="round-icon blue">↓</span></div>
+  <p class="muted">As mensagens aparecem aqui depois que o consumidor as recebe e processa.</p>
+  <div class="list-heading"><strong>Histórico de recebimento</strong><span id="total" class="count">0 mensagens</span></div>
+  <div id="messages" class="messages"><div class="empty"><span>▤</span><strong>Aguardando mensagens</strong><p>Envie uma mensagem na outra tela para vê-la aqui.</p></div></div>
+  <p class="refresh-note"><i></i> Atualização automática a cada 2 segundos</p>
+</section>
+<script>
+const list = document.getElementById('messages');
+const total = document.getElementById('total');
+let previous = '';
+async function refreshMessages() {
+  try {
+    const response = await fetch('/api/messages', {cache: 'no-store'});
+    const items = await response.json();
+    const signature = JSON.stringify(items);
+    if (signature === previous) return;
+    previous = signature;
+    total.textContent = `${items.length} ${items.length === 1 ? 'mensagem' : 'mensagens'}`;
+    if (!items.length) {
+      list.innerHTML = '<div class="empty"><span>▤</span><strong>Aguardando mensagens</strong><p>Envie uma mensagem na outra tela para vê-la aqui.</p></div>';
+      return;
+    }
+    list.replaceChildren(...items.map(item => {
+      const card = document.createElement('article');
+      card.className = 'message-card';
+      const icon = document.createElement('span');
+      icon.className = 'message-icon'; icon.textContent = '✓';
+      const body = document.createElement('div'); body.className = 'message-body';
+      const title = document.createElement('strong'); title.textContent = item.message;
+      const time = document.createElement('small'); time.textContent = 'Recebida em ' + item.received_at;
+      const tag = document.createElement('span'); tag.className = 'processed'; tag.textContent = 'Processada';
+      body.append(title, time); card.append(icon, body, tag); return card;
+    }));
+  } catch (error) {
+    console.error('Falha ao atualizar mensagens:', error);
+  }
+}
+refreshMessages();
+setInterval(refreshMessages, 2000);
+</script>
+{% endblock %}

@@ -1,0 +1,69 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: mom-rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  painel:
+    build: ./painel
+    container_name: mom-painel
+    ports:
+      - "5000:5000"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin123
+      QUEUE_NAME: notificacoes
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  consumidor:
+    build: ./consumidor
+    container_name: mom-consumidor
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin123
+      QUEUE_NAME: notificacoes
+      PAINEL_URL: http://painel:5000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      painel:
+        condition: service_healthy
+    restart: unless-stopped
+
+  produtor:
+    build: ./produtor
+    container_name: mom-produtor
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin123
+      QUEUE_NAME: notificacoes
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    profiles: ["ferramentas"]
+
+volumes:
+  rabbitmq_data:

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active = "enviar" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading"><div><span class="eyebrow">PRODUTOR</span><h2>Enviar uma mensagem</h2></div><span class="round-icon">↗</span></div>
+  <p class="muted">Escreva uma mensagem. O sistema enviará o conteúdo para a fila do RabbitMQ.</p>
+  <form id="send-form">
+    <label for="message">Conteúdo da mensagem</label>
+    <textarea id="message" maxlength="500" placeholder="Ex.: Novo pedido realizado..." required></textarea>
+    <div class="form-bottom"><small id="counter">0 / 500</small><button type="submit" id="send-button">Enviar mensagem <span>→</span></button></div>
+  </form>
+  <div id="feedback" class="feedback" role="status"></div>
+</section>
+<section class="hint"><span>ⓘ</span><div><strong>O que acontece ao enviar?</strong><p>O produtor publica a mensagem no RabbitMQ. O broker a encaminha pela fila <code>notificacoes</code> até o consumidor.</p></div></section>
+<script>
+const form = document.getElementById('send-form');
+const field = document.getElementById('message');
+const counter = document.getElementById('counter');
+const feedback = document.getElementById('feedback');
+field.addEventListener('input', () => counter.textContent = `${field.value.length} / 500`);
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = document.getElementById('send-button');
+  button.disabled = true;
+  feedback.className = 'feedback';
+  feedback.textContent = 'Enviando para o RabbitMQ...';
+  try {
+    const response = await fetch('/api/send', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: field.value})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Não foi possível enviar.');
+    feedback.className = 'feedback success';
+    feedback.textContent = '✓ ' + result.message;
+    field.value = '';
+    counter.textContent = '0 / 500';
+  } catch (error) {
+    feedback.className = 'feedback error';
+    feedback.textContent = 'Erro: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+{% endblock %}
